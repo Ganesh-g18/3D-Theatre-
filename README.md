@@ -34,9 +34,22 @@ bun run preview
 
 The build produces `dist/`. `deploy.json` and `worker/index.js` let Freebuff Sites serve that folder; any static host can serve `dist/` directly.
 
+## GitHub Pages
+
+GitHub Pages serves this repo from the `main` branch root, so the root
+`index.html` and `assets/` are the built site. Do not edit them by hand.
+The source page is `src/index.html`. On each push to `main`, the
+`.github/workflows/publish-site.yml` workflow runs `bun run build` and commits
+the new `index.html` and `assets/` to the root. GitHub Pages then deploys
+them.
+
+To publish from your machine instead, run `bun run build`, copy
+`dist/index.html` to `index.html`, copy `dist/assets` to `assets`, and push.
+
 ## Files
 
-- `index.html` — page structure: masthead, 3D viewer, view switch, legend and seat panel.
+- `src/index.html` — page structure: masthead, 3D viewer, view switch, legend and seat panel.
+- `index.html`, `assets/` — built site served by GitHub Pages (generated, do not edit).
 - `src/seating.js` — seat rows, layouts, the `SEATS` list and derived counts.
 - `src/scene.js` — Three.js scene, model, lighting, wall fade, camera views, input and seat picking.
 - `src/main.js` — panel text, view buttons, Multi-select switch and Clear.
