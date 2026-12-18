@@ -119,27 +119,139 @@ export function createTheatre(canvas, callbacks = {}) {
 
   const std = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...options })
 
+  function makeTexture(width, height, draw, repeatX = 1, repeatY = 1) {
+    const textureCanvas = document.createElement('canvas')
+    textureCanvas.width = width
+    textureCanvas.height = height
+    const ctx = textureCanvas.getContext('2d')
+    draw(ctx, width, height)
+
+    const texture = new THREE.CanvasTexture(textureCanvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = anisotropy
+    texture.wrapS = THREE.RepeatWrapping
+    texture.wrapT = THREE.RepeatWrapping
+    texture.repeat.set(repeatX, repeatY)
+    return texture
+  }
+
+  // Red cinema carpet with round swirls, like the reference photos.
+  function drawCarpet(ctx, width, height) {
+    ctx.fillStyle = '#7c101c'
+    ctx.fillRect(0, 0, width, height)
+
+    const glow = ctx.createRadialGradient(width / 2, height / 2, 8, width / 2, height / 2, width * 0.72)
+    glow.addColorStop(0, 'rgba(255, 110, 90, 0.16)')
+    glow.addColorStop(1, 'rgba(40, 0, 8, 0.28)')
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, width, height)
+
+    ctx.lineWidth = 3
+    for (const radius of [26, 50, 74, 98]) {
+      ctx.strokeStyle = `rgba(240, 150, 110, ${0.42 - radius * 0.0026})`
+      for (const [cx, cy] of [[0, 0], [width, 0], [0, height], [width, height], [width / 2, height / 2]]) {
+        ctx.beginPath()
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+    }
+  }
+
+  // Crimson wall panels with a gold diamond lattice, like the reference cinema.
+  function drawWallPanel(ctx, width, height) {
+    const gradient = ctx.createLinearGradient(0, 0, 0, height)
+    gradient.addColorStop(0, '#95172a')
+    gradient.addColorStop(1, '#5f0c17')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, width, height)
+
+    ctx.strokeStyle = 'rgba(233, 176, 96, 0.5)'
+    ctx.lineWidth = 2.5
+    const step = 64
+    for (let start = -height; start < width + height; start += step) {
+      ctx.beginPath()
+      ctx.moveTo(start, 0)
+      ctx.lineTo(start + height, height)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(start, 0)
+      ctx.lineTo(start - height, height)
+      ctx.stroke()
+    }
+  }
+
+  const floorCarpet = makeTexture(256, 256, drawCarpet, 6, 6)
+  const deckCarpet = makeTexture(256, 256, drawCarpet, 4, 0.5)
+  const wallTexture = makeTexture(256, 256, drawWallPanel, 4, 2)
+
+  const pvrTexture = makeTexture(256, 128, (ctx, width, height) => {
+    ctx.clearRect(0, 0, width, height)
+    ctx.font = 'italic 800 78px "Trebuchet MS", "Segoe UI", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#f6d79a'
+    ctx.fillText('PVR', width / 2, height / 2 + 6)
+  })
+
+  const vLogoTexture = makeTexture(256, 320, (ctx, width, height) => {
+    ctx.clearRect(0, 0, width, height)
+    ctx.font = '800 250px "Trebuchet MS", "Segoe UI", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = 'rgba(255, 238, 214, 0.95)'
+    ctx.fillText('V', width / 2, height / 2 + 10)
+  })
+
+  const screenTexture = makeTexture(512, 256, (ctx, width, height) => {
+    const gradient = ctx.createRadialGradient(width * 0.5, height * 0.45, 20, width * 0.5, height * 0.5, width * 0.62)
+    gradient.addColorStop(0, '#f7fbfb')
+    gradient.addColorStop(0.55, '#dfeaf0')
+    gradient.addColorStop(1, '#b3c6d4')
+    ctx.fillStyle = gradient
+    ctx.fillRect(0, 0, width, height)
+  })
+
   const M = {
-    plinthTop: std(0xe7dfd3, { roughness: 0.88 }),
-    plinthBottom: std(0x4a3d8f, { roughness: 0.66 }),
-    floor: std(0xf2ede5, { roughness: 0.96 }),
-    wall: std(0xe9e1d5, { roughness: 0.9 }),
-    wallShade: std(0xddd3c4, { roughness: 0.9 }),
-    deck: std(0xddd3c5, { roughness: 0.93 }),
-    deckLight: std(0xede6db, { roughness: 0.93 }),
-    rug: std(0xc3b5df, { roughness: 0.98 }),
-    stage: std(0x725cc8, { roughness: 0.58 }),
-    stageTop: std(0x816dd3, { roughness: 0.62 }),
-    stageDark: std(0x4c3b96, { roughness: 0.66 }),
-    curtain: std(0x6447b8, { roughness: 0.78, side: THREE.DoubleSide }),
-    drape: std(0x523898, { roughness: 0.8, side: THREE.DoubleSide }),
-    brass: std(0xb48d56, { roughness: 0.34, metalness: 0.72 }),
+    plinthTop: std(0x2c2227, { roughness: 0.8 }),
+    plinthBottom: std(0x8c1524, { roughness: 0.6, emissive: 0x4a0810, emissiveIntensity: 0.6 }),
+    floor: std(0xffffff, { map: floorCarpet, roughness: 0.97 }),
+    wall: std(0xffffff, { map: wallTexture, roughness: 0.88 }),
+    wallShade: std(0xbda6a6, { map: wallTexture, roughness: 0.9 }),
+    deck: std(0xcab6b6, { map: deckCarpet, roughness: 0.94 }),
+    deckLight: std(0xe4cfcf, { map: deckCarpet, roughness: 0.94 }),
+    rug: std(0x4c0b14, { roughness: 0.98 }),
+    stage: std(0x221b21, { roughness: 0.7 }),
+    stageTop: std(0x5e111c, { roughness: 0.9 }),
+    stageDark: std(0x1b161b, { roughness: 0.72 }),
+    curtain: std(0x8d1121, { roughness: 0.85, side: THREE.DoubleSide }),
+    drape: std(0x6d0c18, { roughness: 0.86, side: THREE.DoubleSide }),
+    screen: std(0xffffff, { map: screenTexture, roughness: 0.32, emissive: 0xbcd2df, emissiveIntensity: 0.7 }),
+    bezel: std(0x15121a, { roughness: 0.55 }),
+    brass: std(0xd0a25c, { roughness: 0.34, metalness: 0.72 }),
     steel: std(0x2d2b33, { roughness: 0.56, metalness: 0.24 }),
-    seatDark: std(0x27282d, { roughness: 0.62 }),
-    boxBase: std(0x4a453f, { roughness: 0.66 }),
-    tableTop: std(0xf3ede4, { roughness: 0.55 }),
-    bulb: std(0xffdca4, { roughness: 0.35, emissive: 0xffca7a, emissiveIntensity: 3.0 }),
-    stepGlow: std(0xffd591, { roughness: 0.4, emissive: 0xffbf6a, emissiveIntensity: 2.2 }),
+    seatDark: std(0x1d1a20, { roughness: 0.62 }),
+    boxBase: std(0x2a2228, { roughness: 0.66 }),
+    tableTop: std(0x1f1a20, { roughness: 0.45 }),
+    bulb: std(0xffdca4, { roughness: 0.35, emissive: 0xffc46a, emissiveIntensity: 3.0 }),
+    stepGlow: std(0xff5566, { roughness: 0.4, emissive: 0xff2438, emissiveIntensity: 2.6 }),
+    sconce: std(0xffcf8a, { roughness: 0.4, emissive: 0xff9f4a, emissiveIntensity: 1.5 }),
+    logo: new THREE.MeshBasicMaterial({
+      map: pvrTexture,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      opacity: 0.92,
+    }),
+    vLogo: new THREE.MeshBasicMaterial({
+      map: vLogoTexture,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      opacity: 0.9,
+    }),
     pick: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }),
   }
 
@@ -205,8 +317,17 @@ export function createTheatre(canvas, callbacks = {}) {
   // Own materials for the walls and curtain so they can fade to see-through
   // when the camera moves behind them. The rest of the model keeps M.*.
   const SHELL = {
-    stage: { wall: M.wall.clone(), wallShade: M.wallShade.clone(), brass: M.brass.clone(), curtain: M.curtain.clone(), drape: M.drape.clone() },
-    sides: { wallShade: M.wallShade.clone(), wall: M.wall.clone(), deck: M.deck.clone() },
+    stage: {
+      wall: M.wall.clone(),
+      wallShade: M.wallShade.clone(),
+      brass: M.brass.clone(),
+      curtain: M.curtain.clone(),
+      drape: M.drape.clone(),
+      screen: M.screen.clone(),
+      bezel: M.bezel.clone(),
+      vLogo: M.vLogo.clone(),
+    },
+    sides: { wallShade: M.wallShade.clone(), wall: M.wall.clone(), deck: M.deck.clone(), vLogo: M.vLogo.clone(), sconce: M.sconce.clone() },
     rear: { wallShade: M.wallShade.clone(), deck: M.deck.clone() },
   }
 
@@ -252,9 +373,9 @@ export function createTheatre(canvas, callbacks = {}) {
     cast: false,
   })
 
-  // Pleated violet curtain, valance and side drapes.
+  // Pleated red curtain, valance and side drapes.
   const curtain = new THREE.Mesh(createCurtainGeometry(14.06, 5.5, 24), SHELL.stage.curtain)
-  curtain.position.set(0, 3.77, 11.66)
+  curtain.position.set(0, 3.77, 11.72)
   curtain.castShadow = false
   curtain.receiveShadow = true
   architecture.add(curtain)
@@ -271,6 +392,26 @@ export function createTheatre(canvas, callbacks = {}) {
       cast: false,
     })
     addStatic(architecture, rounded(0.68, 0.075, 0.34, 0.03, 2), SHELL.stage.brass, side * 6.77, 2.58, 11.39, {
+      cast: false,
+    })
+  }
+
+  // Cinema screen: bright white panel in a dark frame, set in front of the curtain.
+  const screenWidth = 11.8
+  const screenHeight = 5.0
+  const screenY = 3.68
+  const screenZ = 11.46
+  addStatic(architecture, rounded(screenWidth, screenHeight, 0.12, 0.04, 2), SHELL.stage.screen, 0, screenY, screenZ, {
+    cast: false,
+  })
+  addStatic(architecture, rounded(screenWidth + 0.34, 0.17, 0.2, 0.05, 2), SHELL.stage.bezel, 0, screenY + screenHeight / 2 + 0.085, screenZ + 0.03, {
+    cast: false,
+  })
+  addStatic(architecture, rounded(screenWidth + 0.34, 0.17, 0.2, 0.05, 2), SHELL.stage.bezel, 0, screenY - screenHeight / 2 - 0.085, screenZ + 0.03, {
+    cast: false,
+  })
+  for (const side of [-1, 1]) {
+    addStatic(architecture, rounded(0.17, screenHeight + 0.34, 0.2, 0.05, 2), SHELL.stage.bezel, side * (screenWidth / 2 + 0.085), screenY, screenZ + 0.03, {
       cast: false,
     })
   }
@@ -343,18 +484,40 @@ export function createTheatre(canvas, callbacks = {}) {
     architecture.add(fixture)
   }
 
-  // Stage sign on the beam.
-  const stageSign = addFloorLabel('MAIN STAGE', {
-    width: 4.8,
-    height: 1.2,
+  // Cinema name on the beam above the screen.
+  const stageSign = addFloorLabel('PVR', {
+    width: 4.4,
+    height: 1.1,
     x: 0,
     y: 6.98,
     z: 11.78,
-    font: '700 134px Georgia, "Times New Roman", serif',
-    color: '#3f355b',
-    spacing: 8,
+    font: 'italic 800 150px "Trebuchet MS", "Segoe UI", sans-serif',
+    color: '#f3cf8e',
+    spacing: 12,
     vertical: true,
   })
+
+  // "V" logo panels and glowing sconces on the walls, as in the references.
+  function addWallLogo(material, width, height, x, y, z, ry) {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material)
+    mesh.position.set(x, y, z)
+    mesh.rotation.y = ry
+    mesh.renderOrder = 2
+    architecture.add(mesh)
+    return mesh
+  }
+
+  for (const side of [-1, 1]) {
+    addWallLogo(SHELL.stage.vLogo, 2.2, 2.75, side * 9.35, 4.25, 11.79, 0)
+    addWallLogo(SHELL.sides.vLogo, 2.6, 3.25, side * 11.4, 2.7, 7.3, side * -Math.PI / 2)
+
+    for (const z of [9.7, 10.9]) {
+      addStatic(architecture, rounded(0.09, 2.2, 0.32, 0.04, 2), SHELL.sides.sconce, side * 11.36, 2.75, z, {
+        cast: false,
+        receive: false,
+      })
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // See-through walls: fade a wall or the curtain when it hides the seats
@@ -406,8 +569,21 @@ export function createTheatre(canvas, callbacks = {}) {
 
   const FADE_OPACITY = 0.12
   const fadeSets = [
-    { blocks: stageBlocks, materials: [SHELL.stage.wall, SHELL.stage.wallShade, SHELL.stage.brass, SHELL.stage.curtain, SHELL.stage.drape, stageSign.material] },
-    { blocks: sideBlocks, materials: [SHELL.sides.wallShade, SHELL.sides.wall, SHELL.sides.deck] },
+    {
+      blocks: stageBlocks,
+      materials: [
+        SHELL.stage.wall,
+        SHELL.stage.wallShade,
+        SHELL.stage.brass,
+        SHELL.stage.curtain,
+        SHELL.stage.drape,
+        SHELL.stage.screen,
+        SHELL.stage.bezel,
+        SHELL.stage.vLogo,
+        stageSign.material,
+      ],
+    },
+    { blocks: sideBlocks, materials: [SHELL.sides.wallShade, SHELL.sides.wall, SHELL.sides.deck, SHELL.sides.vLogo, SHELL.sides.sconce] },
     { blocks: rearBlocks, materials: [SHELL.rear.wallShade, SHELL.rear.deck] },
   ]
   for (const set of fadeSets) {
@@ -453,9 +629,9 @@ export function createTheatre(canvas, callbacks = {}) {
   // Lighting
   // ---------------------------------------------------------------------------
 
-  scene.add(new THREE.HemisphereLight(0xfff8ef, 0xa39ab0, 1.48))
+  scene.add(new THREE.HemisphereLight(0xffe8e0, 0x4a2024, 1.28))
 
-  const keyLight = new THREE.DirectionalLight(0xfff1de, 2.65)
+  const keyLight = new THREE.DirectionalLight(0xfff0e2, 2.35)
   keyLight.position.set(13, 23, -12)
   keyLight.target.position.set(0, 0, 0.5)
   keyLight.castShadow = true
@@ -471,7 +647,7 @@ export function createTheatre(canvas, callbacks = {}) {
   keyLight.shadow.radius = 3.5
   scene.add(keyLight, keyLight.target)
 
-  const fillLight = new THREE.DirectionalLight(0xcfc5ff, 0.78)
+  const fillLight = new THREE.DirectionalLight(0xff8f96, 0.8)
   fillLight.position.set(-12, 10, 13)
   fillLight.target.position.set(0, 1, 2)
   scene.add(fillLight, fillLight.target)
@@ -482,7 +658,7 @@ export function createTheatre(canvas, callbacks = {}) {
     { x: 3.5, targetX: 2.8 },
   ]
   for (const spot of spotTargets) {
-    const light = new THREE.SpotLight(0xffdfb9, 42, 16, 0.36, 0.8, 2)
+    const light = new THREE.SpotLight(0xfff1dc, 46, 16, 0.36, 0.8, 2)
     light.position.set(spot.x, 5.62, 10.25)
     light.target.position.set(spot.targetX, STAGE_TOP, 7.65)
     scene.add(light, light.target)
@@ -580,7 +756,7 @@ export function createTheatre(canvas, callbacks = {}) {
     y: FLOOR_Y + 0.016,
     z: -2.56,
     font: '700 86px "Trebuchet MS", "Segoe UI", sans-serif',
-    color: '#625a78',
+    color: '#f1d3a0',
     spacing: 13,
   })
 
@@ -722,7 +898,7 @@ export function createTheatre(canvas, callbacks = {}) {
       y: PLATFORM_TOP + 0.015,
       z: -8.0,
       font: '700 96px "Trebuchet MS", "Segoe UI", sans-serif',
-      color: '#5d554e',
+      color: '#f1d3a0',
       spacing: 13,
     })
   }
@@ -752,8 +928,8 @@ export function createTheatre(canvas, callbacks = {}) {
     pick: new THREE.BoxGeometry(0.88, 1.26, 0.72),
   }
 
-  const FC_COLORS = { cushion: 0x34363d, back: 0x303239, arm: 0x3e4048 }
-  const BOX_COLORS = { cushion: 0x8d857b, back: 0x7d766e, arm: 0x999087, pillow: 0xc6b5e2 }
+  const FC_COLORS = { cushion: 0x9e1626, back: 0x911221, arm: 0x2c1c21 }
+  const BOX_COLORS = { cushion: 0xb0192b, back: 0xa21426, arm: 0x2c1c21, pillow: 0xd8a95c }
 
   const seatRuntimes = new Map()
   const pickTargets = []
@@ -768,7 +944,7 @@ export function createTheatre(canvas, callbacks = {}) {
   const ringGeometryInner = new THREE.RingGeometry(0.4, 0.455, 40)
   const ringGeometryOuter = new THREE.RingGeometry(0.52, 0.57, 40)
   const ringMaterialInner = new THREE.MeshBasicMaterial({
-    color: 0x6f56d8,
+    color: 0xffd27a,
     transparent: true,
     opacity: 0.96,
     side: THREE.DoubleSide,
@@ -776,7 +952,7 @@ export function createTheatre(canvas, callbacks = {}) {
     toneMapped: false,
   })
   const ringMaterialOuter = new THREE.MeshBasicMaterial({
-    color: 0x8c76e6,
+    color: 0xffe6b0,
     transparent: true,
     opacity: 0.32,
     side: THREE.DoubleSide,
@@ -852,6 +1028,18 @@ export function createTheatre(canvas, callbacks = {}) {
       part(geometry.foot, baseMaterial, 0, 0.03, 0)
     }
 
+    // Gold "PVR" mark on the backrest, as on the reference seats.
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(isBox ? 0.4 : 0.32, isBox ? 0.15 : 0.12), M.logo)
+    if (isBox) {
+      logo.position.set(0, 1.07, -0.242)
+      logo.rotation.x = -0.14
+    } else {
+      logo.position.set(0, 0.945, -0.203)
+      logo.rotation.x = -0.11
+    }
+    logo.renderOrder = 2
+    group.add(logo)
+
     // Clear, generous hit area for touch and mouse input.
     const pick = new THREE.Mesh(geometry.pick, M.pick)
     pick.position.set(0, isBox ? 0.72 : 0.64, -0.04)
@@ -882,11 +1070,11 @@ export function createTheatre(canvas, callbacks = {}) {
 
     for (const material of runtime.materials) {
       if (isSelected) {
-        material.emissive.setHex(0xcab4ff)
+        material.emissive.setHex(0xffd9a0)
         material.emissiveIntensity = 0.62
       } else if (isHovered) {
-        material.emissive.setHex(0xffe8cf)
-        material.emissiveIntensity = 0.2
+        material.emissive.setHex(0xfff0dd)
+        material.emissiveIntensity = 0.22
       } else {
         material.emissive.setHex(0x000000)
         material.emissiveIntensity = 0

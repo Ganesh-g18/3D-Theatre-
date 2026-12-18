@@ -9,8 +9,8 @@
     />
     <meta name="theme-color" content="#ece4da" />
     <title>3D Theatre — 100 Seats</title>
-    <script type="module" crossorigin src="./assets/index-DHuZPsqY.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CLCq9ygD.css">
+    <script type="module" crossorigin src="./assets/index-DQIsruyk.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-8IXgtGkL.css">
   </head>
   <body>
     <div id="app">
@@ -35,10 +35,10 @@
         <canvas
           id="scene"
           role="img"
-          aria-label="Interactive 3D model of a theatre with 100 seats: 84 First Class seats in five rows across three blocks, and 16 Box seats in two raised groups at the rear, facing a violet stage."
+          aria-label="Interactive 3D model of a red cinema with 100 seats: 84 First Class seats in five rows across three blocks, and 16 Box seats in two raised groups at the rear, facing a bright screen in red curtains."
         >
-          A 3D theatre model with 84 First Class seats and 16 Box seats, facing a
-          violet stage.
+          A 3D cinema model with 84 First Class seats and 16 Box seats, facing a
+          bright screen in red curtains.
         </canvas>
 
         <div class="view-switch glass" role="group" aria-label="Camera view">
@@ -61,13 +61,16 @@
           </span>
           <span class="legend-sep" aria-hidden="true"></span>
           <span class="legend-item">
-            <span class="swatch swatch--stage" aria-hidden="true"></span>
-            <span class="legend-name">Stage</span>
+            <span class="swatch swatch--screen" aria-hidden="true"></span>
+            <span class="legend-name">Screen</span>
           </span>
         </aside>
 
         <aside id="selection-panel" class="selection glass" aria-live="polite">
-          <span id="selection-label" class="panel-label">Selected seat</span>
+          <div class="panel-head">
+            <span id="selection-label" class="panel-label">Selected seat</span>
+            <span id="selected-count" class="selected-count" aria-live="polite">0 selected</span>
+          </div>
           <div class="selection-row">
             <span class="selection-dot" aria-hidden="true"></span>
             <strong id="selected-seat">None yet</strong>

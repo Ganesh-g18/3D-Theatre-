@@ -7,6 +7,7 @@ const canvas = document.getElementById('scene')
 const selectionPanel = document.getElementById('selection-panel')
 const selectionLabel = document.getElementById('selection-label')
 const selectedSeat = document.getElementById('selected-seat')
+const selectedCount = document.getElementById('selected-count')
 const selectionNote = document.getElementById('selection-note')
 const selectedList = document.getElementById('selected-list')
 const clearButton = document.getElementById('clear-selection')
@@ -43,6 +44,8 @@ function showSelection(seats) {
   const multi = count > 1
 
   selectionLabel.textContent = multi ? 'Selected seats' : 'Selected seat'
+  selectedCount.textContent = `${count} selected`
+  selectedCount.classList.toggle('is-active', count > 0)
   selectedList.hidden = !multi
   selectedList.replaceChildren(
     ...(multi
