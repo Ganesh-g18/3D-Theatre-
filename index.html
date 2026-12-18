@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Explore an interactive 3D theatre model with 100 seats: 84 First Class seats and 16 Box seats."
+    />
+    <meta name="theme-color" content="#ece4da" />
+    <title>3D Theatre — 100 Seats</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="masthead">
+        <div class="title-group">
+          <p class="eyebrow">Interactive theatre model</p>
+          <h1>A hundred seats.</h1>
+        </div>
+        <div class="header-meta">
+          <p class="header-note">
+            Orbit the room. Select a seat<br />
+            to find its place in the house.
+          </p>
+          <div class="capacity" aria-label="Capacity">
+            <strong data-count="total">100</strong>
+            <span>seats</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="viewer" aria-label="3D theatre viewer">
+        <canvas
+          id="scene"
+          role="img"
+          aria-label="Interactive 3D model of a theatre with 100 seats: 84 First Class seats in five rows across three blocks, and 16 Box seats in two raised groups at the rear, facing a violet stage."
+        >
+          A 3D theatre model with 84 First Class seats and 16 Box seats, facing a
+          violet stage.
+        </canvas>
+
+        <div class="view-switch glass" role="group" aria-label="Camera view">
+          <button type="button" data-view="three" aria-pressed="true">Three-quarter</button>
+          <button type="button" data-view="stage" aria-pressed="false">Stage</button>
+          <button type="button" data-view="top" aria-pressed="false">Top</button>
+        </div>
+
+        <aside class="legend glass" aria-label="Seat counts">
+          <span class="legend-item">
+            <span class="swatch swatch--first" aria-hidden="true"></span>
+            <span class="legend-name">First Class</span>
+            <span class="legend-count" data-count="first-class">84</span>
+          </span>
+          <span class="legend-sep" aria-hidden="true"></span>
+          <span class="legend-item">
+            <span class="swatch swatch--box" aria-hidden="true"></span>
+            <span class="legend-name">Box</span>
+            <span class="legend-count" data-count="box">16</span>
+          </span>
+          <span class="legend-sep" aria-hidden="true"></span>
+          <span class="legend-item">
+            <span class="swatch swatch--stage" aria-hidden="true"></span>
+            <span class="legend-name">Stage</span>
+          </span>
+        </aside>
+
+        <aside id="selection-panel" class="selection glass" aria-live="polite">
+          <span id="selection-label" class="panel-label">Selected seat</span>
+          <div class="selection-row">
+            <span class="selection-dot" aria-hidden="true"></span>
+            <strong id="selected-seat">None yet</strong>
+            <button
+              id="clear-selection"
+              class="clear-seat"
+              type="button"
+              aria-label="Clear selected seats"
+              title="Clear selected seats"
+            >
+              ×
+            </button>
+          </div>
+          <p id="selection-note" class="selection-note">Click any seat on the model.</p>
+          <ul id="selected-list" class="selected-list" aria-label="Chosen seats" hidden></ul>
+          <button id="multi-toggle" class="mode-toggle" type="button" aria-pressed="false">
+            <span class="mode-switch" aria-hidden="true"></span>
+            <span>Multi-select</span>
+          </button>
+        </aside>
+
+        <p class="hint" aria-hidden="true">
+          <span class="hint-mouse">Drag to orbit · Scroll to zoom · Right-drag to pan · Shift-click to add seats</span>
+          <span class="hint-touch">Drag to orbit · Pinch to zoom · Two-finger drag to pan</span>
+        </p>
+
+        <div class="loader" role="status">
+          <div class="loader-inner">
+            <span>Preparing the stage</span>
+            <span class="loader-line" aria-hidden="true"></span>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
